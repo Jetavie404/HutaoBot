@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const issueLimit = new Map<string, { count: number; resetAt: number }>();
 
 export async function POST(request: NextRequest) {
-  const worker = process.env.HUTAOBOT_WORKER_URL?.replace(/\\/+$/, "");
+  const worker = process.env.HUTAOBOT_WORKER_URL?.replace(/\/+$/, "");
   const secret = process.env.HUTAOBOT_WORKER_TOKEN;
   if (!worker || !secret) {
     return NextResponse.json({ error: "Worker HutaoBot belum dikonfigurasi di Vercel." }, { status: 503 });
