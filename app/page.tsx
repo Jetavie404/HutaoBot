@@ -71,9 +71,12 @@ export default function Home() {
       body.append("volume",String(volume));
       body.append("fade",String(fade));
       body.append("static",String(false));
-      const response=await fetch("/api/generate",{method:"POST",body});
+      const ticketResponse=await fetch("/api/generate",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
+      const ticket=await ticketResponse.json().catch(()=>({}));
+      if(!ticketResponse.ok)throw new Error(ticket.error||"Gagal membuat tiket upload.");
+      const response=await fetch(ticket.uploadUrl,{method:"POST",headers:{Authorization:`Bearer ${ticket.uploadToken}`},body});
       const data=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(data.error||data.message||"Permintaan generate gagal.");
+      if(!response.ok)throw new Error(data.error||data.message||"Upload ke Worker gagal.");
       const id=String(data.jobId||data.id||data.job?.id||"");
       if(!id)throw new Error("Backend tidak mengembalikan ID pekerjaan.");
       setJobId(id);setJobStatus(data.job||data);setNotice("Pekerjaan masuk antrean. Menunggu proses...");
