@@ -2,23 +2,46 @@
 
 Next.js frontend for HutaoBot Sticker Studio.
 
-## StcAudio worker integration
+## StcAudio + Panel-Kyamz Worker
 
-The StcAudio page submits audio, visual, style, packname, author, duration, fps, quality, volume, and fade as multipart form data to the same-origin route:
+StcAudio uses the existing RoxyLabs MD WhatsApp connection. FFmpeg conversion runs in the HutaoBot Worker managed by Panel-Kyamz; the Worker sends the finished WebP + OGG media to a private loopback bridge inside the RoxyLabs bot process. The WhatsApp Channel JID is read only from `global.idch` in the bot configuration and is never accepted from browser input.
 
-- `POST /api/generate` — validates upload sizes and forwards the job to `HUTAOBOT_WORKER_URL/api/jobs`.
-- `GET /api/jobs/:id` — securely proxies job status to the worker.
+Flow:
 
-Configure these variables in Vercel (and local `.env.local`):
+1. Browser requests a short-lived, single-use upload ticket from `POST /api/generate`.
+2. Browser uploads audio + visual directly to the Railway Panel-Kyamz gateway. Large files do not pass through a Vercel Function body.
+3. Panel-Kyamz authenticates the ticket and forwards the multipart job to its private Worker.
+4. Worker serially converts audio/video with FFmpeg and asks the local RoxyLabs bridge to send the result to the configured WhatsApp Channel.
+5. Browser polls `GET /api/jobs/:id` through the Vercel API route.
 
-- `HUTAOBOT_WORKER_URL` — base URL of the HutaoBot worker service.
-- `HUTAOBOT_WORKER_TOKEN` — long random shared secret. Do not prefix it with `NEXT_PUBLIC_`.
+### Vercel environment variables
 
-The worker must accept Bearer authentication and multipart `POST /api/jobs`, returning a job ID as `{ "jobId": "..." }` (or `{ "id": "..." }`). It must expose `GET /api/jobs/:id` and return a job with `status`, optional `progress`, `message`, `error`, and optional `resultUrl`. Terminal statuses: `completed`, `success`, `sent`, `failed`, `error`, or `cancelled`.
+Set these in Vercel Project Settings → Environment Variables:
 
-Supported style IDs: `pas`, `crop`, `blur`, `disc`, `pulse`, `wave`. The worker is responsible for validating media again, generating the WhatsApp audio sticker, and sending it only to the owner-configured WhatsApp Channel. The channel JID must never be accepted from public form input.
+- `HUTAOBOT_WORKER_URL` — the `workerUrl` returned by the authenticated Panel endpoint `/api/hutaobot/config` (example shape: `https://your-panel.up.railway.app/api/hutaobot`).
+- `HUTAOBOT_WORKER_TOKEN` — the `token` returned by the same endpoint. Keep it server-only; never use a `NEXT_PUBLIC_` prefix.
 
-Current frontend upload limits: audio 30 MB; visual 20 MB. The UI requires both audio and visual media. GIF/video expose only the two supported top styles; still images expose the full style list.
+Redeploy the Vercel project after setting or changing variables.
+
+### Railway / Panel-Kyamz configuration
+
+- Deploy the latest Panel-Kyamz `main` branch.
+- Set `HUTAOBOT_WEB_ORIGIN` in Railway to the exact Vercel site origin, including `https://` and without a trailing slash (for example `https://hutaobot.vercel.app`). For multiple approved origins, separate exact origins with commas.
+- Create or repair the HutaoBot Worker in Panel-Kyamz and start it.
+- Open `https://your-panel-domain/api/hutaobot/config` while logged in to the Panel. Copy `workerUrl` and `token` into the Vercel variables above.
+- Upload the updated RoxyLabs bot bundle and restart the existing bot Server. Keep its existing WhatsApp session, database, and config files.
+
+The Panel gateway exposes only authenticated job endpoints. The Worker and WhatsApp bridge remain bound to `127.0.0.1`; do not expose their ports publicly and do not create another Railway service.
+
+### Job API contract
+
+- `POST /api/generate` — issues a short-lived, single-use upload ticket; it does not receive media bytes.
+- Browser `POST {HUTAOBOT_WORKER_URL}/api/jobs` — multipart `audio`, `visual`, `style`, `packname`, `author`, `duration`, `fps`, `quality`, `volume`, `fade`.
+- `GET /api/jobs/:id` — securely proxies job status to Panel-Kyamz.
+
+Terminal statuses: `sent`, `failed`. Upload limits: audio 30 MB; visual 20 MB; combined request is capped by the Panel gateway. The Worker uses a serial queue to reduce memory pressure on small VPS/container plans.
+
+Supported style IDs: `pas`, `crop`, `blur`, `disc`, `pulse`, `wave`. The WhatsApp Channel destination is owner-configured in the bot; public form input cannot change it.
 
 ## Development
 
