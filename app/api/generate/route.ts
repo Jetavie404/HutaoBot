@@ -1,59 +1,38 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHmac, randomUUID } from "node:crypto";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const MAX_AUDIO = 30 * 1024 * 1024;
-const MAX_VISUAL = 20 * 1024 * 1024;
-const allowedStyles = new Set(["pas", "crop", "blur", "disc", "pulse", "wave"]);
+const issueLimit = new Map<string, { count: number; resetAt: number }>();
 
 export async function POST(request: NextRequest) {
-  const worker = process.env.HUTAOBOT_WORKER_URL?.replace(/\/+$/, "");
-  const token = process.env.HUTAOBOT_WORKER_TOKEN;
-  if (!worker || !token) {
-    return NextResponse.json(
-      { error: "Worker HutaoBot belum dikonfigurasi. Admin perlu mengatur HUTAOBOT_WORKER_URL dan HUTAOBOT_WORKER_TOKEN." },
-      { status: 503 }
-    );
+  const worker = process.env.HUTAOBOT_WORKER_URL?.replace(/\\/+$/, "");
+  const secret = process.env.HUTAOBOT_WORKER_TOKEN;
+  if (!worker || !secret) {
+    return NextResponse.json({ error: "Worker HutaoBot belum dikonfigurasi di Vercel." }, { status: 503 });
   }
 
-  try {
-    const incoming = await request.formData();
-    const audio = incoming.get("audio");
-    const visual = incoming.get("visual");
-    if (!(audio instanceof File) || !(visual instanceof File)) {
-      return NextResponse.json({ error: "File audio dan media visual wajib dipilih." }, { status: 400 });
-    }
-    if (audio.size < 1 || audio.size > MAX_AUDIO) {
-      return NextResponse.json({ error: "Ukuran audio harus di bawah 30 MB." }, { status: 413 });
-    }
-    if (visual.size < 1 || visual.size > MAX_VISUAL) {
-      return NextResponse.json({ error: "Ukuran visual harus di bawah 20 MB." }, { status: 413 });
-    }
-    const style = String(incoming.get("style") || "pas");
-    if (!allowedStyles.has(style)) {
-      return NextResponse.json({ error: "Gaya sticker tidak valid." }, { status: 400 });
-    }
-
-    const forwarded = new FormData();
-    forwarded.append("audio", audio, audio.name);
-    forwarded.append("visual", visual, visual.name);
-    for (const key of ["style", "packname", "author", "duration", "fps", "quality", "volume", "fade", "static"]) {
-      const value = incoming.get(key);
-      if (typeof value === "string") forwarded.append(key, value);
-    }
-
-    const upstream = await fetch(`${worker}/api/jobs`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}` },
-      body: forwarded,
-      cache: "no-store",
-      signal: AbortSignal.timeout(120_000),
-    });
-    const payload = await upstream.json().catch(() => ({}));
-    return NextResponse.json(payload, { status: upstream.status });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Worker tidak dapat dijangkau.";
-    return NextResponse.json({ error: message }, { status: 502 });
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  const now = Date.now();
+  const current = issueLimit.get(ip);
+  if (current && current.resetAt > now && current.count >= 20) {
+    return NextResponse.json({ error: "Terlalu banyak permintaan. Coba lagi sebentar." }, { status: 429 });
   }
+  if (!current || current.resetAt <= now) issueLimit.set(ip, { count: 1, resetAt: now + 60_000 });
+  else current.count += 1;
+
+  // Short-lived, single-use upload ticket. Media goes directly from the browser
+  // to Panel-Kyamz, avoiding Vercel Functions' request-body size ceiling.
+  const payload = Buffer.from(JSON.stringify({
+    exp: Math.floor(now / 1000) + 300,
+    nonce: randomUUID(),
+    scope: "job:create"
+  })).toString("base64url");
+  const signature = createHmac("sha256", secret).update(payload).digest("base64url");
+  return NextResponse.json({
+    uploadUrl: `${worker}/api/jobs`,
+    uploadToken: `${payload}.${signature}`,
+    expiresIn: 300
+  }, { headers: { "Cache-Control": "no-store" } });
 }
