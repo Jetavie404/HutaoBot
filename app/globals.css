@@ -146,3 +146,27 @@
  .style-card .style-preview .vinyl-preview>img,.style-card .style-preview .vinyl-preview>.vinyl-fallback,
  .style-card .style-preview .pulse-preview>img,.style-card .style-preview .pulse-preview>.visual-placeholder{animation:none!important}
 }
+
+
+/* Fix vinyl geometry: keep the record perfectly circular in rectangular cards */
+.style-card .style-preview .vinyl-preview>img,
+.style-card .style-preview .vinyl-preview>.vinyl-fallback{
+  width:min(88%, 140px)!important;
+  height:auto!important;
+  aspect-ratio:1 / 1!important;
+  max-width:88%!important;
+  max-height:none!important;
+  flex:none!important;
+  border-radius:50%!important;
+  object-fit:cover!important;
+}
+.style-card .style-preview .vinyl-preview>.vinyl-grooves{
+  width:min(88%, 140px)!important;
+  height:auto!important;
+  aspect-ratio:1 / 1!important;
+}
+.style-card .style-preview .vinyl-preview>.vinyl-center{
+  width:min(19%, 30px)!important;
+  height:auto!important;
+  aspect-ratio:1 / 1!important;
+}
