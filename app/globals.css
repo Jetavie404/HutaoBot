@@ -278,3 +278,6 @@
 .styled-select-menu button.selected{background:rgba(255,255,255,.11);color:#fff}
 .styled-select-menu button:active{background:rgba(255,255,255,.16)}
 @keyframes select-pop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+
+/* Fix preview media for animated GIF and video in StcAudio cards */
+.style-preview video,.crop-preview video,.modal-image video{width:100%;height:100%;object-fit:cover;display:block}.style-disc video,.style-disc img{width:100%;height:100%;object-fit:cover;border-radius:50%}.style-pulse video,.style-pulse img{width:100%;height:100%;object-fit:cover}
