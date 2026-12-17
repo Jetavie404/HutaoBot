@@ -96,3 +96,53 @@
 .pulse-preview>.visual-placeholder{width:100%;height:100%;display:grid;place-items:center;border-radius:10px;animation:pulse-image 1.7s ease-in-out infinite}
 @keyframes pulse-image{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
 @media(prefers-reduced-motion:reduce){.vinyl-preview>img,.vinyl-fallback,.pulse-preview>img,.pulse-preview>.visual-placeholder{animation:none}}
+
+
+/* FINAL OVERRIDE — exact reference proportions for StcAudio cards */
+.style-card .style-preview .vinyl-preview{
+  position:relative!important;width:100%!important;height:100%!important;min-width:0!important;
+  display:grid!important;place-items:center!important;overflow:hidden!important;
+  border-radius:12px!important;background:#111!important;
+}
+.style-card .style-preview .vinyl-preview>img,
+.style-card .style-preview .vinyl-preview>.vinyl-fallback{
+  display:block!important;position:relative!important;z-index:1!important;
+  width:88%!important;height:88%!important;max-width:none!important;max-height:none!important;
+  aspect-ratio:1/1!important;object-fit:cover!important;border-radius:50%!important;
+  animation:hutao-vinyl-rotate 6s linear infinite!important;
+}
+.style-card .style-preview .vinyl-preview>.vinyl-fallback{
+  display:grid!important;place-items:center!important;
+}
+.style-card .style-preview .vinyl-preview>.vinyl-grooves{
+  position:absolute!important;z-index:2!important;width:88%!important;height:88%!important;
+  border-radius:50%!important;pointer-events:none!important;
+  background:repeating-radial-gradient(circle,transparent 0 4px,#ffffff18 4.5px 5px,transparent 5.5px 8px)!important;
+}
+.style-card .style-preview .vinyl-preview>.vinyl-center{
+  position:absolute!important;z-index:3!important;width:19%!important;aspect-ratio:1/1!important;
+  display:grid!important;place-items:center!important;border-radius:50%!important;
+  background:#080808!important;border:2px solid #777!important;box-shadow:0 0 0 2px #111!important;
+}
+.style-card .style-preview .vinyl-preview>.vinyl-center>i{
+  display:block!important;width:28%!important;aspect-ratio:1/1!important;border-radius:50%!important;background:#eee!important;
+}
+.style-card .style-preview .pulse-preview{
+  position:relative!important;display:block!important;width:100%!important;height:100%!important;
+  overflow:hidden!important;border-radius:12px!important;background:#111!important;
+}
+.style-card .style-preview .pulse-preview>img{
+  display:block!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+  object-fit:cover!important;border-radius:12px!important;animation:hutao-pulse-zoom 2.4s ease-in-out infinite!important;
+  transform-origin:center!important;
+}
+.style-card .style-preview .pulse-preview>.visual-placeholder{
+  display:grid!important;width:100%!important;height:100%!important;border-radius:12px!important;
+  animation:hutao-pulse-zoom 2.4s ease-in-out infinite!important;
+}
+@keyframes hutao-vinyl-rotate{to{transform:rotate(360deg)}}
+@keyframes hutao-pulse-zoom{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){
+ .style-card .style-preview .vinyl-preview>img,.style-card .style-preview .vinyl-preview>.vinyl-fallback,
+ .style-card .style-preview .pulse-preview>img,.style-card .style-preview .pulse-preview>.visual-placeholder{animation:none!important}
+}
