@@ -170,3 +170,54 @@
   height:auto!important;
   aspect-ratio:1 / 1!important;
 }
+
+
+/* Vinyl: rotate the complete record assembly around its exact center */
+.style-card .style-preview .vinyl-preview{
+  display:grid!important;place-items:center!important;
+  width:100%!important;height:100%!important;overflow:hidden!important;
+}
+.style-card .style-preview .vinyl-preview>.vinyl-disc{
+  position:relative!important;
+  width:min(88%,140px)!important;
+  aspect-ratio:1/1!important;
+  height:auto!important;
+  flex:none!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+  transform-origin:50% 50%!important;
+  animation:hutao-vinyl-rotate 5s linear infinite!important;
+  will-change:transform;
+}
+.style-card .style-preview .vinyl-disc>img,
+.style-card .style-preview .vinyl-disc>.vinyl-fallback{
+  position:absolute!important;inset:0!important;
+  display:block!important;width:100%!important;height:100%!important;
+  max-width:none!important;max-height:none!important;
+  aspect-ratio:1/1!important;object-fit:cover!important;
+  border-radius:50%!important;animation:none!important;
+}
+.style-card .style-preview .vinyl-disc>.vinyl-fallback{
+  display:grid!important;place-items:center!important;
+}
+.style-card .style-preview .vinyl-disc>.vinyl-grooves{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+  border-radius:50%!important;pointer-events:none!important;
+  background:repeating-radial-gradient(circle at 50% 50%,transparent 0 4px,#ffffff18 4.5px 5px,transparent 5.5px 8px)!important;
+}
+.style-card .style-preview .vinyl-disc>.vinyl-center{
+  position:absolute!important;left:50%!important;top:50%!important;
+  transform:translate(-50%,-50%)!important;
+  width:19%!important;height:auto!important;aspect-ratio:1/1!important;
+  display:grid!important;place-items:center!important;
+  padding:0!important;margin:0!important;border-radius:50%!important;
+  background:#080808!important;border:2px solid #777!important;
+  box-sizing:border-box!important;z-index:4!important;
+}
+.style-card .style-preview .vinyl-disc>.vinyl-center>i{
+  display:block!important;width:28%!important;height:auto!important;aspect-ratio:1/1!important;
+  border-radius:50%!important;background:#eee!important;
+}
+@media(prefers-reduced-motion:reduce){
+ .style-card .style-preview .vinyl-disc{animation:none!important}
+}
