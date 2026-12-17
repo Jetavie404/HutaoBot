@@ -263,3 +263,18 @@
 .settings-card .setting-fields input[type="range"]{
   accent-color:#ded8d4;
 }
+
+/* Animated local media preview and custom select popover */
+.crop-preview video,.crop-preview img{display:block;width:100%;height:100%;max-width:100%;object-fit:contain;border-radius:12px}
+.style-preview>video,.style-preview>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.style-preview .vinyl-disc>video,.style-preview .vinyl-disc>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;animation:none!important}
+.pulse-preview>video,.pulse-preview>img{display:block;width:100%;height:100%;object-fit:cover;border-radius:12px;animation:hutao-pulse-zoom 2.4s ease-in-out infinite}
+.styled-select{position:relative;width:100%;margin-top:8px;z-index:5}
+.styled-select-trigger{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 15px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025));color:#f2eeee;font:inherit;text-align:left;cursor:pointer;transition:border-color .18s,background .18s}
+.styled-select-trigger.is-open,.styled-select-trigger:focus-visible{border-color:rgba(235,228,222,.65);background:rgba(255,255,255,.09);outline:none;box-shadow:0 0 0 3px rgba(235,228,222,.08)}
+.styled-select-trigger svg{color:#d8d2cf;transition:transform .18s}.styled-select-trigger.is-open svg{transform:rotate(180deg)}
+.styled-select-menu{position:absolute;left:0;right:0;top:calc(100% + 7px);z-index:80;padding:6px;border:1px solid rgba(255,255,255,.13);border-radius:15px;background:rgba(22,21,23,.98);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 16px 38px rgba(0,0,0,.48);animation:select-pop .16s ease-out}
+.styled-select-menu button{width:100%;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#e9e5e2;font:inherit;text-align:left;cursor:pointer}
+.styled-select-menu button.selected{background:rgba(255,255,255,.11);color:#fff}
+.styled-select-menu button:active{background:rgba(255,255,255,.16)}
+@keyframes select-pop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
