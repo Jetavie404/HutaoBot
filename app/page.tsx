@@ -1,77 +1,74 @@
 "use client";
-import { useRef, useState } from "react";
-import { AudioLines, ArrowUpRight, Check, ChevronDown, CircleHelp, Clock3, FileImage, Film, ImagePlus, Layers3, LockKeyhole, Menu, ShieldCheck, Sparkles, UploadCloud, X } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { AudioLines, ArrowUpRight, BookOpen, Check, ChevronDown, CircleHelp, Clock3, Disc3, FileImage, Film, ImagePlus, LockKeyhole, Menu, Music2, Send, Settings2, ShieldCheck, Sparkles, UploadCloud, X, Waves, Zap, Crop, RotateCcw, Move, FileText, Bot } from "lucide-react";
 
+type Tab = "buat" | "audio" | "drop" | "panduan" | "catatan" | "sewa";
 type Mode = "image" | "video" | "audio";
+type Style = "pas" | "crop" | "blur" | "disc" | "pulse" | "wave";
+const styles: {id:Style;name:string;desc:string;icon:string}[] = [
+  {id:"pas",name:"Pas",desc:"Gambar utuh, sisi kosong transparan",icon:"▣"},
+  {id:"crop",name:"Potong kotak",desc:"Penuhi satu kotak, tengah gambar",icon:"▧"},
+  {id:"blur",name:"Latar blur",desc:"Gambar utuh di atas latar buram",icon:"◉"},
+  {id:"disc",name:"Piringan hitam",desc:"Cover berputar seperti piringan",icon:"◉"},
+  {id:"pulse",name:"Denyut",desc:"Zoom halus mengikuti ritme",icon:"∿"},
+  {id:"wave",name:"Gelombang",desc:"Bar suara dari lagumu",icon:"▥"}
+];
 export default function Home() {
-  const [mode, setMode] = useState<Mode>("image");
-  const [file, setFile] = useState<File | null>(null);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const accept = mode === "image" ? "image/png,image/jpeg,image/webp" : mode === "video" ? "video/mp4,video/webm" : "audio/mpeg,audio/mp3,audio/ogg,audio/wav,audio/mp4";
-  const choose = (f?: File) => {
-    if (!f) return;
-    setFile(f);
-  };
-  const changeMode = (m: Mode) => { setMode(m); setFile(null); };
-  return <main>
-    <div className="noise" />
-    <header className="topbar wrap">
-      <a className="brand" href="#"><span className="brand-mark"><Sparkles size={18}/></span><span>hutao<span className="brand-light">bot</span></span></a>
-      <nav className={mobileOpen ? "nav nav-open" : "nav"}>
-        <a className="active" href="#create" onClick={() => setMobileOpen(false)}>Studio</a>
-        <a href="#features" onClick={() => setMobileOpen(false)}>Fitur</a>
-        <a href="#how" onClick={() => setMobileOpen(false)}>Panduan</a>
-      </nav>
-      <a className="top-cta" href="#create">Mulai buat <ArrowUpRight size={15}/></a>
-      <button className="mobile-menu" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Toggle menu">{mobileOpen ? <X/> : <Menu/>}</button>
-    </header>
-
-    <section className="hero wrap">
-      <div className="hero-copy">
-        <div className="eyebrow"><span className="live-dot"/> YOUR CREATIVE STICKER STUDIO</div>
-        <h1>Ekspresikan<br/>dirimu, <span>lebih hidup.</span></h1>
-        <p className="hero-desc">Ubah gambar, video, GIF, dan audio menjadi sticker WhatsApp. Praktis, cepat, dan langsung dari browser.</p>
-        <div className="hero-actions"><a className="button button-primary" href="#create">Buat sticker <ArrowUpRight size={17}/></a><a className="text-link" href="#features">Jelajahi fitur <span>↗</span></a></div>
-        <div className="trust-row"><span><ShieldCheck size={15}/> Proses aman</span><i/><span><LockKeyhole size={14}/> Tanpa login</span><i/><span>✦ Gratis digunakan</span></div>
-      </div>
-      <div className="hero-art" aria-label="Sticker preview">
-        <div className="art-orbit orbit-one"/><div className="art-orbit orbit-two"/>
-        <div className="art-card card-back"><span>HUTAO</span><small>STICKER LAB</small></div>
-        <div className="art-card card-main"><div className="art-spark">✳</div><div className="art-face">☺</div><div className="art-caption">GOOD<br/>VIBES ONLY</div><div className="art-tag">01 / 04</div></div>
-        <div className="float-chip chip-top"><Sparkles size={14}/> Creative mode</div><div className="float-chip chip-bottom"><Check size={14}/> Ready to create</div>
-      </div>
+  const [tab,setTab]=useState<Tab>("buat");
+  const [mode,setMode]=useState<Mode>("audio");
+  const [audio,setAudio]=useState<File|null>(null);
+  const [visual,setVisual]=useState<File|null>(null);
+  const [style,setStyle]=useState<Style>("wave");
+  const [ratio,setRatio]=useState<"square"|"free">("square");
+  const [zoom,setZoom]=useState(100);
+  const [volume,setVolume]=useState(100);
+  const [fade,setFade]=useState(0);
+  const [quality,setQuality]=useState("Standar");
+  const [fps,setFps]=useState("15");
+  const [duration,setDuration]=useState("30");
+  const [packageName,setPackageName]=useState("HutaoBot");
+  const [author,setAuthor]=useState("HutaoBot Studio");
+  const [openSettings,setOpenSettings]=useState("audio");
+  const [mobileMenu,setMobileMenu]=useState(false);
+  const [notice,setNotice]=useState("");
+  const audioRef=useRef<HTMLInputElement>(null);
+  const visualRef=useRef<HTMLInputElement>(null);
+  const acceptAudio="audio/*";
+  const acceptVisual="image/*,video/mp4,video/webm";
+  const selectAudio=(f?:File)=>{if(f){if(f.size>30*1024*1024){setNotice("Ukuran audio maksimal 30 MB untuk tahap awal.");return;}setAudio(f);setNotice("");}};
+  const selectVisual=(f?:File)=>{if(f){if(f.size>20*1024*1024){setNotice("Ukuran media tampilan maksimal 20 MB.");return;}setVisual(f);setNotice("");}};
+  const previewUrl=useMemo(()=>visual&&visual.type.startsWith("image/")?URL.createObjectURL(visual):null,[visual]);
+  const go=(t:Tab)=>{setTab(t);setMobileMenu(false);window.scrollTo({top:0,behavior:"smooth"});};
+  const nav=[{id:"buat" as Tab,label:"Buat",icon:Sparkles},{id:"audio" as Tab,label:"StcAudio",icon:Music2},{id:"drop" as Tab,label:"Drop",icon:Send},{id:"panduan" as Tab,label:"Panduan",icon:BookOpen},{id:"catatan" as Tab,label:"Catatan",icon:FileText},{id:"sewa" as Tab,label:"Sewa",icon:Bot}];
+  const uploadBox=(kind:"audio"|"visual")=>kind==="audio"?<div className="upload-row"><div className="upload-symbol"><Music2/></div><div className="upload-info"><strong>{audio?audio.name:"Belum ada lagu"}</strong><small>{audio?(audio.size/1024/1024).toFixed(1)+" MB · Audio dipilih":"Upload lagu untuk membuat audio sticker"}</small></div>{audio?<button className="small-btn" onClick={()=>setAudio(null)}><X size={15}/></button>:<button className="small-btn" onClick={()=>audioRef.current?.click()}>Pilih</button>}</div>:<div className="upload-row"><div className="upload-symbol"><ImagePlus/></div><div className="upload-info"><strong>{visual?visual.name:"Belum ada gambar"}</strong><small>{visual?"Media tampilan dipilih":"Boleh dikosongkan"}</small></div>{visual?<button className="small-btn" onClick={()=>setVisual(null)}><X size={15}/></button>:<button className="small-btn" onClick={()=>visualRef.current?.click()}>Pilih</button>}</div>;
+  return <main className="app-shell">
+    <header className="app-header wrap"><button className="brand" onClick={()=>go("buat")}><span className="brand-mark"><Sparkles size={18}/></span><span>hutao<span className="brand-light">bot</span></span></button><div className="header-status"><span className="status-dot"/> STICKER STUDIO <span className="version">BETA</span></div><button className="header-help" onClick={()=>go("panduan")}><CircleHelp size={17}/></button></header>
+    <section className="app-content wrap">
+      {tab==="buat"||tab==="audio"?<>
+        <div className="welcome-row"><div><div className="eyebrow">HUTAO CREATIVE STUDIO</div><h1>{tab==="audio"?"StcAudio Studio":"Buat sticker"}<span>.</span></h1><p>Ubah media favoritmu menjadi sticker WhatsApp.</p></div><div className="free-badge"><Sparkles size={14}/> FREE ACCESS</div></div>
+        <section className="step-card">
+          <div className="step-title"><span className="step-no">1</span><div><h2>Pilih lagu</h2><p>Upload lagu, lalu atur bagian audio yang ingin dipakai. Audio dari video dapat ditambahkan di tahap berikutnya.</p></div></div>
+          <input ref={audioRef} type="file" accept={acceptAudio} hidden onChange={e=>selectAudio(e.target.files?.[0])}/>
+          <button className="audio-drop" onClick={()=>audioRef.current?.click()}><UploadCloud size={25}/><strong>{audio?"Ganti audio":"StcAudio Drop"}</strong><span>{audio?audio.name:"Kirim sticker audio buatanmu ke saluran. Pilih file audio dari perangkat."}</span><small>MP3 · M4A · OGG · WAV</small></button>
+        </section>
+        <section className="step-card">
+          <div className="step-title"><span className="step-no">2</span><div><h2>Pilih tampilan <em>opsional</em></h2><p>Pilih gambar, GIF, atau video sebagai visual sticker. Tanpa file, visual dibuat dari gelombang suara.</p></div></div>
+          <input ref={visualRef} type="file" accept={acceptVisual} hidden onChange={e=>selectVisual(e.target.files?.[0])}/>
+          {uploadBox("visual")}
+          <div className="subheading">GAYA STIKER</div>
+          <div className="style-grid">{styles.map(s=><button key={s.id} className={"style-card "+(style===s.id?"style-selected":"")} onClick={()=>setStyle(s.id)}><div className={"style-preview style-"+s.id}>{previewUrl&&s.id!=="wave"?<img src={previewUrl} alt="Preview media"/>:s.id==="wave"?<div className="wave-bars">{Array.from({length:25},(_,i)=><i key={i} style={{height:(14+(i*17)%55)+"%"}}/>)}</div>:s.id==="disc"?<div className="disc-art"><Disc3 size={62}/></div>:<div className="visual-placeholder"><Music2 size={38}/></div>}</div><strong>{s.name}</strong><p>{s.desc}</p></button>)}</div>
+          {visual&&<div className="crop-tools"><div className="crop-heading"><span><Crop size={15}/> BAGIAN YANG DIPAKAI</span><span>{ratio==="square"?"Kotak 1:1":"Bebas"}</span></div>{previewUrl?<div className="crop-preview"><img src={previewUrl} alt="Crop preview" style={{transform:"scale("+zoom/100+")"}}/></div>:<div className="crop-preview crop-placeholder"><Film/>Preview crop tersedia untuk gambar.</div>}<div className="segmented"><button className={ratio==="square"?"chosen":""} onClick={()=>setRatio("square")}>Kotak 1:1</button><button className={ratio==="free"?"chosen":""} onClick={()=>setRatio("free")}>Bebas</button></div><label className="range-label">Zoom <input type="range" min="50" max="200" value={zoom} onChange={e=>setZoom(+e.target.value)}/><span>{zoom}%</span></label><div className="tool-actions"><button className="small-btn" onClick={()=>setZoom(100)}><RotateCcw size={14}/> Reset</button><button className="small-btn" onClick={()=>setZoom(100)}><Move size={14}/> Tengah</button></div></div>}
+        </section>
+        <section className="step-card settings-card">
+          <div className="step-title"><span className="step-no">3</span><div><h2>Pengaturan <em>opsional</em></h2><p>Nilai bawaan sudah aman. Ubah hanya jika perlu.</p></div></div>
+          <div className="safe-note">WhatsApp membatasi ukuran sticker. Hasil animasi nantinya akan dikompres otomatis agar sesuai batas format.</div>
+          {[{id:"audio",title:"Audio",desc:"Fade, volume, kualitas"},{id:"sticker",title:"Stiker",desc:"Kualitas, FPS, durasi putaran"},{id:"metadata",title:"Metadata (EXIF)",desc:"Nama paket dan pembuat"}].map(group=><div className="setting-group" key={group.id}><button className="setting-toggle" onClick={()=>setOpenSettings(openSettings===group.id?"":group.id)}><span><strong>{group.title}</strong><small>{group.desc}</small></span><ChevronDown className={openSettings===group.id?"rotated":""}/></button>{openSettings===group.id&&<div className="setting-fields">{group.id==="audio"?<><label>Volume <b>{volume}%</b><input type="range" min="0" max="150" value={volume} onChange={e=>setVolume(+e.target.value)}/></label><label>Fade <b>{fade} dtk</b><input type="range" min="0" max="5" value={fade} onChange={e=>setFade(+e.target.value)}/></label><label>Kualitas<select value={quality} onChange={e=>setQuality(e.target.value)}><option>Standar</option><option>Tinggi</option><option>Hemat ukuran</option></select></label></>:group.id==="sticker"?<><label>FPS<select value={fps} onChange={e=>setFps(e.target.value)}><option>10</option><option>15</option><option>20</option><option>24</option></select></label><label>Durasi maksimal<select value={duration} onChange={e=>setDuration(e.target.value)}><option value="10">10 detik</option><option value="15">15 detik</option><option value="30">30 detik</option></select></label></>:<><label>Nama paket<input value={packageName} maxLength={40} onChange={e=>setPackageName(e.target.value)}/></label><label>Pembuat<input value={author} maxLength={40} onChange={e=>setAuthor(e.target.value)}/></label></>}</div>}</div>)}
+        </section>
+        <div className="generate-card"><div><span className="eyebrow">READY WHEN YOU ARE</span><h2>Siap membuat sticker?</h2><p>Periksa pilihanmu sebelum memulai proses.</p></div><button className="button button-disabled" disabled onClick={()=>setNotice("Backend pemrosesan sedang disiapkan. Fitur generate belum aktif.")}>Generate <ArrowUpRight size={16}/></button><small>Preview dan proses generate akan aktif setelah backend terhubung.</small></div>
+        {notice&&<div className="notice" role="status">{notice}<button onClick={()=>setNotice("")}><X size={14}/></button></div>}
+      </>:tab==="drop"?<section className="info-page"><div className="eyebrow">QUICK SHARE</div><h1>Drop<span>.</span></h1><p>Area berbagi hasil sticker akan tersedia di sini. Nantinya kamu bisa mengirim hasil ke channel WhatsApp yang terhubung.</p><div className="info-panel"><Send/><h2>Drop ke WhatsApp</h2><p>Integrasi channel akan diaktifkan setelah worker WhatsApp terhubung.</p><span className="coming">COMING SOON</span></div></section>:tab==="panduan"?<section className="info-page"><div className="eyebrow">GETTING STARTED</div><h1>Panduan<span>.</span></h1><p>Ikuti langkah sederhana untuk menyiapkan sticker.</p>{["Pilih atau upload lagu pada bagian StcAudio.","Tambahkan gambar, GIF, atau video jika ingin memakai visual.","Pilih gaya sticker dan sesuaikan pengaturan.","Periksa ringkasan, lalu generate setelah layanan aktif."].map((x,i)=><div className="guide-row" key={x}><b>0{i+1}</b><span>{x}</span></div>)}</section>:tab==="catatan"?<section className="info-page"><div className="eyebrow">IMPORTANT NOTES</div><h1>Catatan<span>.</span></h1><p>Informasi format, batasan, dan privasi penggunaan HutaoBot.</p>{[{t:"Format media",d:"Gunakan file audio umum seperti MP3, M4A, OGG, atau WAV. Visual menerima gambar dan video yang didukung browser."},{t:"Batas ukuran",d:"Batas upload awal: audio 30 MB dan media visual 20 MB. Batas final dapat berubah sesuai kapasitas backend."},{t:"Privasi",d:"File hanya akan dikirim ke server saat kamu memulai proses. Hindari mengunggah materi pribadi atau sensitif."},{t:"Status layanan",d:"Fitur pemrosesan, pengiriman WhatsApp, dan penyimpanan hasil masih dalam tahap integrasi."}].map(x=><details className="note-row" key={x.t}><summary>{x.t}<ChevronDown size={16}/></summary><p>{x.d}</p></details>)}</section>:<section className="info-page"><div className="eyebrow">SUPPORT THE PROJECT</div><h1>Sewa<span>.</span></h1><p>Paket penggunaan dan fitur tambahan HutaoBot akan diumumkan di sini.</p><div className="plan-card"><div className="plan-top"><Sparkles/><span>HUTAO PLUS</span></div><h2>More creative space.</h2><p>Kuota lebih besar, antrean prioritas, dan fitur tambahan saat paket tersedia.</p><span className="coming">COMING SOON</span></div></section>}
     </section>
-
-    <section id="create" className="studio-section wrap">
-      <div className="section-heading"><div><div className="eyebrow">THE STUDIO</div><h2>Mulai dari sini<span>.</span></h2><p>Pilih jenis media, lalu unggah file yang ingin kamu ubah.</p></div><div className="step-pill"><span>01</span> SELECT MEDIA</div></div>
-      <div className="studio-panel">
-        <div className="mode-tabs">
-          <button className={mode === "image" ? "mode-tab selected" : "mode-tab"} onClick={() => changeMode("image")}><FileImage size={17}/> Gambar <span>PNG / JPG</span></button>
-          <button className={mode === "video" ? "mode-tab selected" : "mode-tab"} onClick={() => changeMode("video")}><Film size={17}/> Video / GIF <span>MP4 / GIF</span></button>
-          <button className={mode === "audio" ? "mode-tab selected" : "mode-tab"} onClick={() => changeMode("audio")}><AudioLines size={17}/> Audio <span>MP3 / OGG</span></button>
-        </div>
-        <div className="dropzone" onDragOver={e => e.preventDefault()} onDrop={e => {e.preventDefault(); choose(e.dataTransfer.files?.[0]);}}>
-          <input ref={inputRef} type="file" accept={accept} hidden onChange={e => choose(e.target.files?.[0])}/>
-          <div className="upload-icon">{mode === "audio" ? <AudioLines size={25}/> : mode === "video" ? <Film size={25}/> : <ImagePlus size={25}/>}</div>
-          {file ? <><h3>{file.name}</h3><p>{(file.size / 1024 / 1024).toFixed(2)} MB · File dipilih</p><button className="remove-file" onClick={() => setFile(null)}><X size={14}/> Hapus file</button></> : <><h3>Taruh file kamu di sini</h3><p>atau pilih dari perangkat kamu</p><button className="button button-primary browse-btn" onClick={() => inputRef.current?.click()}><UploadCloud size={17}/> Pilih file</button><small>Format yang didukung: {mode === "image" ? "PNG, JPG, WEBP" : mode === "video" ? "MP4, WEBM" : "MP3, OGG, WAV, M4A"}</small></>}
-        </div>
-        <div className="studio-footer"><span><LockKeyhole size={14}/> File hanya diproses setelah layanan backend aktif.</span><button className="button button-disabled" disabled={!file}>Lanjutkan <ArrowUpRight size={16}/></button></div>
-      </div>
-      <p className="setup-note">Studio sedang dalam tahap integrasi layanan pemrosesan. Tombol lanjut akan diaktifkan setelah backend terhubung.</p>
-    </section>
-
-    <section id="features" className="features wrap">
-      <div className="section-heading"><div><div className="eyebrow">MADE FOR YOUR MOMENTS</div><h2>Satu studio, banyak cara<span>.</span></h2><p>Semua kebutuhan sticker dalam satu tempat.</p></div></div>
-      <div className="feature-grid">
-        <article className="feature-card"><div className="feature-icon"><FileImage/></div><div className="feature-number">01</div><h3>Image to Sticker</h3><p>Ubah gambar favorit menjadi sticker yang siap digunakan.</p><span className="feature-label">IMAGE PROCESSING</span></article>
-        <article className="feature-card"><div className="feature-icon"><Film/></div><div className="feature-number">02</div><h3>Video & GIF</h3><p>Jadikan momen bergerak sebagai sticker animasi.</p><span className="feature-label">ANIMATED STICKER</span></article>
-        <article className="feature-card"><div className="feature-icon"><AudioLines/></div><div className="feature-number">03</div><h3>Audio Sticker</h3><p>Konversi audio melalui alur pemrosesan khusus.</p><span className="feature-label">AUDIO CONVERSION</span></article>
-      </div>
-    </section>
-
-    <section id="how" className="how-section wrap"><div className="how-card"><div><div className="eyebrow">SIMPLE WORKFLOW</div><h2>Dari file ke sticker.<br/><span>Sesimpel itu.</span></h2></div><div className="steps"><div><b>01</b><span><strong>Pilih media</strong><small>Tentukan gambar, video, atau audio.</small></span></div><div><b>02</b><span><strong>Atur hasil</strong><small>Sesuaikan media dengan kebutuhan.</small></span></div><div><b>03</b><span><strong>Jadikan sticker</strong><small>Proses dan gunakan hasilnya.</small></span></div></div></div></section>
-
-    <footer className="footer wrap"><a className="brand" href="#"><span className="brand-mark"><Sparkles size={16}/></span><span>hutao<span className="brand-light">bot</span></span></a><span>© 2026 HutaoBot Studio. Made for your creativity.</span><a href="#create">Back to studio ↑</a></footer>
+    <footer className="app-footer wrap"><span>© 2026 HutaoBot Studio</span><span><ShieldCheck size={13}/> Built with care</span></footer>
+    <nav className="bottom-nav" aria-label="Navigasi utama">{nav.map(n=>{const Icon=n.icon;return <button key={n.id} className={tab===n.id?"bottom-item active-bottom":"bottom-item"} onClick={()=>go(n.id)}><span><Icon size={19}/></span><small>{n.label}</small></button>})}</nav>
   </main>;
 }
