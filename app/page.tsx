@@ -28,7 +28,7 @@ export default function Home() {
   const [fade,setFade]=useState(0);
   const [quality,setQuality]=useState("Standar");
   const [fps,setFps]=useState("15");
-  const [duration,setDuration]=useState("30");
+  const [duration,setDuration]=useState("25");
   const [packageName,setPackageName]=useState("HutaoBot");
   const [author,setAuthor]=useState("HutaoBot Studio");
   const [openSettings,setOpenSettings]=useState("audio");
@@ -37,6 +37,9 @@ export default function Home() {
   const [notice,setNotice]=useState("");
   const [cropOpen,setCropOpen]=useState(false);
   const [dragging,setDragging]=useState(false);
+  const [generating,setGenerating]=useState(false);
+  const [jobId,setJobId]=useState("");
+  const [jobStatus,setJobStatus]=useState<any>(null);
   const audioRef=useRef<HTMLInputElement>(null);
   const visualRef=useRef<HTMLInputElement>(null);
 
@@ -49,7 +52,56 @@ export default function Home() {
   const visibleStyles=isMotionVisual?motionOnlyStyles(styles):styles;
   const nav=[{id:"home" as Tab,label:"Beranda",icon:House},{id:"audio" as Tab,label:"StcAudio",icon:Music2},{id:"drop" as Tab,label:"Drop",icon:Send},{id:"panduan" as Tab,label:"Panduan",icon:BookOpen},{id:"catatan" as Tab,label:"Catatan",icon:FileText},{id:"sewa" as Tab,label:"Sewa",icon:Bot}];
   const onDrop=(e:React.DragEvent<HTMLDivElement>)=>{e.preventDefault();setDragging(false);const f=e.dataTransfer.files?.[0];if(f?.type.startsWith("audio/"))selectAudio(f);else if(f)selectVisual(f)};
-  const runSearch=()=>{if(!audioUrl.trim()){setNotice("Masukkan tautan audio terlebih dahulu.");return;}setSearching(true);setTimeout(()=>{setSearching(false);setNotice("Pengambilan audio dari tautan belum aktif. Gunakan upload file untuk sementara.")},700)};
+  const runSearch=()=>{setNotice("Sumber YouTube dan tautan akan diaktifkan setelah worker audio siap. Untuk sekarang gunakan upload file.");};
+  const generateAudioSticker=async()=>{
+    if(!audio){setNotice("Pilih file audio terlebih dahulu.");return;}
+    if(!visual){setNotice("Pilih foto, GIF, atau video sebagai tampilan sticker.");return;}
+    if(audioSource!=="upload"){setNotice("Untuk sementara gunakan sumber Upload file.");return;}
+    setGenerating(true);setJobStatus(null);setJobId("");
+    try{
+      const body=new FormData();
+      body.append("audio",audio);
+      body.append("visual",visual);
+      body.append("style",style);
+      body.append("packname",packageName.trim()||"HutaoBot");
+      body.append("author",author.trim()||"HutaoBot Studio");
+      body.append("duration",String(Math.min(25,Math.max(1,Number(duration)||25))));
+      body.append("fps",fps);
+      body.append("quality",quality);
+      body.append("volume",String(volume));
+      body.append("fade",String(fade));
+      body.append("static",String(false));
+      const response=await fetch("/api/generate",{method:"POST",body});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||data.message||"Permintaan generate gagal.");
+      const id=String(data.jobId||data.id||data.job?.id||"");
+      if(!id)throw new Error("Backend tidak mengembalikan ID pekerjaan.");
+      setJobId(id);setJobStatus(data.job||data);setNotice("Pekerjaan masuk antrean. Menunggu proses...");
+    }catch(error){setNotice(error instanceof Error?error.message:"Terjadi kesalahan saat mengirim file.");setGenerating(false);}
+  };
+  useEffect(()=>{
+    if(!jobId)return;
+    let active=true;
+    const poll=async()=>{
+      try{
+        const response=await fetch("/api/jobs/"+encodeURIComponent(jobId),{cache:"no-store"});
+        const data=await response.json();
+        if(!response.ok)throw new Error(data.error||"Gagal membaca status pekerjaan.");
+        const job=data.job||data;
+        if(!active)return;
+        setJobStatus(job);
+        const status=String(job.status||"").toLowerCase();
+        if(["completed","complete","success","sent","failed","error","cancelled"].includes(status)){
+          setGenerating(false);
+          if(["completed","complete","success","sent"].includes(status))setNotice("Audio Sticker berhasil diproses dan dikirim ke WhatsApp Channel.");
+          else setNotice(job.error||job.message||"Pekerjaan gagal diproses.");
+        }
+      }catch(error){if(active){setGenerating(false);setNotice(error instanceof Error?error.message:"Status pekerjaan tidak dapat diperiksa.");}}
+    };
+    poll();
+    const timer=window.setInterval(poll,2500);
+    return()=>{active=false;window.clearInterval(timer)};
+  },[jobId]);
   const uploadVisual=<div className="upload-row"><div className="upload-symbol"><ImagePlus/></div><div className="upload-info"><strong>{visual?visual.name:"Belum ada visual"}</strong><small>{visual?"Media tampilan dipilih":"Gambar, GIF, atau video · Opsional"}</small></div>{visual?<button className="small-btn" onClick={()=>setVisual(null)}><X size={15}/></button>:<button className="small-btn" onClick={()=>visualRef.current?.click()}>Pilih file</button>}</div>;
   return <main className="app-shell">
     <header className="app-header wrap"><button className="brand" onClick={()=>go("home")}><span className="brand-mark"><Sparkles size={18}/></span><span>hutao<span className="brand-light">bot</span></span></button><div className="header-status"><span className="status-dot"/> CREATIVE STUDIO <span className="version">BETA</span></div><button className="header-help" aria-label="Panduan" onClick={()=>go("panduan")}><CircleHelp size={17}/></button></header>
@@ -80,7 +132,7 @@ export default function Home() {
         </div>
         <div className="step-card"><div className="step-title"><span className="step-no">2</span><div><h2>Pilih tampilan</h2><p>Tambahkan gambar, GIF, atau video. Boleh dikosongkan.</p></div></div><input ref={visualRef} type="file" accept="image/*,video/*" hidden onChange={e=>selectVisual(e.target.files?.[0])}/>{uploadVisual}<div className="subheading">GAYA AUDIO STICKER</div><div className="style-grid">{visibleStyles.map(s=><button key={s.id} className={"style-card "+(style===s.id?"style-selected":"")} onClick={()=>setStyle(s.id)}><div className={"style-preview style-"+s.id}>{s.id==="disc"?<div className="vinyl-preview"><div className="vinyl-disc">{previewUrl?(visual?.type.startsWith("video/")?<video src={previewUrl} autoPlay muted loop playsInline preload="metadata"/>:<img src={previewUrl} alt="Cover piringan hitam"/>):<div className="vinyl-fallback"><Disc3 size={58}/></div>}<span className="vinyl-grooves"/><span className="vinyl-center"><i/></span></div></div>:s.id==="pulse"?<div className="pulse-preview">{previewUrl?(visual?.type.startsWith("video/")?<video src={previewUrl} autoPlay muted loop playsInline preload="metadata"/>:<img src={previewUrl} alt="Visual denyut"/>):<div className="visual-placeholder"><Music2 size={38}/></div>}</div>:s.id==="wave"?<div className="wave-bars">{Array.from({length:25},(_,i)=><i key={i} style={{height:(14+(i*17)%55)+"%"}}/>)}</div>:previewUrl?(visual?.type.startsWith("video/")?<video src={previewUrl} autoPlay muted loop playsInline preload="metadata"/>:<img src={previewUrl} alt="Preview"/>):<div className="visual-placeholder"><Music2 size={38}/></div>}</div><strong>{s.name}</strong><p>{s.desc}</p></button>)}</div></div>
         <SettingsPanel openSettings={openSettings} setOpenSettings={setOpenSettings} volume={volume} setVolume={setVolume} fade={fade} setFade={setFade} quality={quality} setQuality={setQuality} fps={fps} setFps={setFps} duration={duration} setDuration={setDuration} packageName={packageName} setPackageName={setPackageName} author={author} setAuthor={setAuthor}/>
-        <div className="generate-card"><div><span className="eyebrow">STCAUDIO READY</span><h2>Generate audio sticker</h2><p>Audio dan tampilan akan diproses menjadi sticker.</p></div><button className="button button-disabled" disabled>Generate <ArrowRight size={16}/></button><small>Generator dan pencarian tautan menunggu backend worker aktif.</small></div>
+        <div className="generate-card"><div><span className="eyebrow">STCAUDIO READY</span><h2>Generate audio sticker</h2><p>Hasil akan dikirim otomatis ke WhatsApp Channel milik pengelola.</p></div><button className="button button-primary" disabled={generating} onClick={generateAudioSticker}>{generating?"Memproses...":"Generate"} <ArrowRight size={16}/></button><small>Durasi maksimal 25 detik. File diproses di server dan dihapus setelah selesai.</small>{jobStatus&&<div className="job-progress"><div className="job-progress-top"><b>{String(jobStatus.status||"queued").replace(/_/g," ").toUpperCase()}</b><span>{Number(jobStatus.progress||0)}%</span></div><div className="job-progress-track"><i style={{width:Math.max(0,Math.min(100,Number(jobStatus.progress||0)))+"%"}}/></div><p>{jobStatus.message||jobStatus.stage||"Pekerjaan sedang diproses."}</p>{jobStatus.resultUrl&&<a className="small-btn" href={jobStatus.resultUrl} target="_blank" rel="noreferrer">Lihat hasil</a>}</div>}</div>
       </section>}
       {tab==="drop"&&<section className="info-page"><div className="eyebrow">SHARE YOUR CREATION</div><h1>Drop<span>.</span></h1><p>Tempat mengirim dan berbagi sticker hasil kreasi HutaoBot.</p><div className="info-panel"><Send/><h2>WhatsApp Channel</h2><p>Hasil sticker nantinya dapat dikirim ke channel WhatsApp yang dikonfigurasi oleh pengelola.</p><span className="coming">WORKER BELUM TERHUBUNG</span></div><div className="info-panel"><Images/><h2>Galeri komunitas</h2><p>Galeri hasil publik akan tersedia setelah sistem penyimpanan dan moderasi selesai.</p><span className="coming">COMING SOON</span></div></section>}
       {tab==="panduan"&&<section className="info-page"><div className="eyebrow">HOW TO USE HUTAOBOT</div><h1>Panduan<span>.</span></h1><p>Ikuti langkah berikut untuk membuat sticker.</p>{[{t:"Buka Sticker Maker",d:"Pilih menu Beranda lalu tekan Mulai buat sticker."},{t:"Pilih media",d:"Upload foto, GIF, atau video dari perangkat. Pastikan formatnya didukung."},{t:"Atur tampilan",d:"Gunakan crop, zoom, dan pilih salah satu gaya visual yang tersedia."},{t:"Gunakan StcAudio",d:"Pilih file lagu atau sumber tautan. Tambahkan gambar jika ingin visual khusus."},{t:"Generate dan simpan",d:"Setelah backend aktif, mulai proses dan unduh hasil sticker."}].map((x,i)=><div className="guide-row" key={x.t}><b>0{i+1}</b><span><strong>{x.t}</strong><small>{x.d}</small></span></div>)}</section>}
