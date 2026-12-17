@@ -281,3 +281,17 @@
 
 /* Fix preview media for animated GIF and video in StcAudio cards */
 .style-preview video,.crop-preview video,.modal-image video{width:100%;height:100%;object-fit:cover;display:block}.style-disc video,.style-disc img{width:100%;height:100%;object-fit:cover;border-radius:50%}.style-pulse video,.style-pulse img{width:100%;height:100%;object-fit:cover}
+
+/* StcAudio generation and queue feedback */
+.job-progress{grid-column:1/-1;border:1px solid #ffffff18;border-radius:13px;background:#ffffff05;padding:14px;margin-top:2px}
+.job-progress-top{display:flex;justify-content:space-between;gap:12px;font-size:10px;color:#ddd;letter-spacing:1px}
+.job-progress-top span{color:#aaa}
+.job-progress-track{height:6px;border-radius:99px;background:#ffffff16;overflow:hidden;margin:11px 0 9px}
+.job-progress-track i{display:block;height:100%;border-radius:99px;background:#e7e7df;transition:width .3s ease}
+.job-progress p{font-size:11px;color:#999;line-height:1.6;margin:0}
+.job-progress .small-btn{margin-top:12px}
+.generate-card .button:disabled{opacity:.55;cursor:wait;transform:none}
+.style-preview video,.crop-preview video,.modal-image video{width:100%;height:100%;display:block;object-fit:cover}
+.style-card .style-preview .vinyl-disc>video{width:88%;height:88%;border-radius:50%;object-fit:cover;animation:hutao-vinyl-rotate 6s linear infinite}
+.style-card .style-preview .pulse-preview>video{width:100%;height:100%;object-fit:cover;border-radius:12px;animation:hutao-pulse-zoom 2.4s ease-in-out infinite}
+@media(max-width:560px){.generate-card{grid-template-columns:1fr}.generate-card>.button{width:100%}.job-progress{grid-column:1}}
